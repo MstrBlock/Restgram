@@ -17,10 +17,13 @@ button:hover{background-color:#7a9677}
 .post-date{color:#999;font-size:12px;margin-left:auto}
 .post-content{line-height:1.5;margin-bottom:10px}
 .hidden{display:none!important}
-.error{color:#c96b6b;font-size:14px;margin-top:10px}
+.error{color:#c96b6b;font-size:14px;margin-top:10px;margin-bottom:10px}
 #auth-section{margin-top:50px}
 input{padding:12px;margin:8px 0;width:100%;border-radius:8px;border:1px solid #e0e0e0;box-sizing:border-box;font-size:16px}
 .top-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 15px;margin-bottom:15px}
+.follow-box{display:flex;gap:10px;margin-bottom:15px}
+.follow-box input{margin:0;flex:1;}
+.follow-box button{margin:0;white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -32,17 +35,30 @@ input{padding:12px;margin:8px 0;width:100%;border-radius:8px;border:1px solid #e
 <button onclick="signIn()" style="width:100%;background-color:#e0e0e0;color:#4a4a4a;">Войти</button>
 <div id="auth-error" class="error"></div>
 </div>
+
 <div id="app-section" class="hidden">
 <div class="card top-bar">
 <span style="font-weight:600;">Restgram</span>
+<span style="font-size:14px; color:#888;">Вы: @<span id="my-username"></span></span>
 <button onclick="signOut()" style="background-color:transparent;color:#999;padding:0;font-size:14px;">Выйти</button>
 </div>
+
+<div class="card">
+<h3 style="margin-top:0; font-size:16px;">Найти друга</h3>
+<div class="follow-box">
+<input type="text" id="follow-username" placeholder="Имя пользователя (без @)">
+<button onclick="followUser()">Подписаться</button>
+</div>
+<div id="follow-error" class="error"></div>
+</div>
+
 <div class="card">
 <textarea id="post-content" placeholder="Поделитесь тишиной..."></textarea>
 <button onclick="createPost()" id="publish-btn" style="width:100%;">Опубликовать</button>
 </div>
 <div id="feed"></div>
 </div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL='https://edqbpzijfzyfpafbqwog.supabase.co';
@@ -50,21 +66,150 @@ const SUPABASE_KEY='sb_publishable_cXi_GxNKUOTiWyuIHgSUag_abr9Ycq0';
 const{createClient}=supabase;
 const supabaseClient=createClient(SUPABASE_URL,SUPABASE_KEY);
 let currentUser=null;
-supabaseClient.auth.getSession().then(({data:{session}})=>{if(session){currentUser=session.user;showApp();}});
-function showApp(){document.getElementById('auth-section').classList.add('hidden');document.getElementById('app-section').classList.remove('hidden');loadFeed();}
-function showAuth(){document.getElementById('auth-section').classList.remove('hidden');document.getElementById('app-section').classList.add('hidden');currentUser=null;}
-function showError(message){const el=document.getElementById('auth-error');el.textContent=message;setTimeout(()=>el.textContent='',5000);}
-async function signUp(){const email=document.getElementById('email').value;const password=document.getElementById('password').value;const{data,error}=await supabaseClient.auth.signUp({email,password});if(error)showError(error.message);else if(data.session){currentUser=data.session.user;showApp();}else{alert('Проверьте почту для подтверждения.');}}
-async function signIn(){const email=document.getElementById('email').value;const password=document.getElementById('password').value;const{data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)showError(error.message);else{currentUser=data.session.user;showApp();}}
-async function signOut(){await supabaseClient.auth.signOut();showAuth();}
-async function createPost(){const content=document.getElementById('post-content').value;if(!content.trim())return;const btn=document.getElementById('publish-btn');btn.textContent='Публикуем...';btn.disabled=true;const{error}=await supabaseClient.from('posts').insert({author_id:currentUser.id,content:content});if(error){alert('Ошибка: '+error.message);}else{document.getElementById('post-content').value='';await loadFeed();}btn.textContent='Опубликовать';btn.disabled=false;}
-async function loadFeed(){
-const feedDiv=document.getElementById('feed');feedDiv.innerHTML='<p style="text-align:center;color:#999;">Загрузка...</p>';
-const{data:posts,error}=await supabaseClient.from('posts').select(`id,content,created_at,profiles (username)`).order('created_at',{ascending:false});
-if(error){feedDiv.innerHTML=`<p class="error">Ошибка загрузки: ${error.message}</p>`;return;}
-if(posts.length===0){feedDiv.innerHTML='<p style="text-align:center;color:#999;margin-top:20px;">Пока тихо. Никто ничего не написал.</p>';return;}
-feedDiv.innerHTML=posts.map(post=>{const date=new Date(post.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});const username=post.profiles?.username||'Аноним';const initial=username.charAt(0).toUpperCase();return `<div class="card"><div class="post-header"><div class="avatar">${initial}</div><div class="username">@${username}</div><div class="post-date">${date}</div></div><div class="post-content">${post.content}</div></div>`;}).join('');
-}
-</script>
-</body>
-</html>
+let myUsername='';
+
+supabaseClient.auth.getSession().then(({data:{session}})=>{
+    if(session){currentUser=session.user;showApp();}
+    });
+
+    async function showApp(){
+        document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('app-section').classList.remove('hidden');
+                
+                    // Получаем никнейм текущего пользователя
+                        const { data } = await supabaseClient.from('profiles').select('username').eq('id', currentUser.id).single();
+                            if(data) {
+                                    myUsername = data.username;
+                                            document.getElementById('my-username').textContent = myUsername;
+                                                }
+                                                    
+                                                        loadFeed();
+                                                        }
+
+                                                        function showAuth(){
+                                                            document.getElementById('auth-section').classList.remove('hidden');
+                                                                document.getElementById('app-section').classList.add('hidden');
+                                                                    currentUser=null;
+                                                                    }
+
+                                                                    function showError(message){
+                                                                        const el=document.getElementById('auth-error');
+                                                                            el.textContent=message;
+                                                                                setTimeout(()=>el.textContent='',5000);
+                                                                                }
+
+                                                                                function showFollowError(message){
+                                                                                    const el=document.getElementById('follow-error');
+                                                                                        el.textContent=message;
+                                                                                            setTimeout(()=>el.textContent='',5000);
+                                                                                            }
+
+                                                                                            async function signUp(){
+                                                                                                const email=document.getElementById('email').value;
+                                                                                                    const password=document.getElementById('password').value;
+                                                                                                        const{data,error}=await supabaseClient.auth.signUp({email,password});
+                                                                                                            if(error)showError(error.message);
+                                                                                                                else if(data.session){currentUser=data.session.user;showApp();}
+                                                                                                                    else{alert('Проверьте почту для подтверждения.');}
+                                                                                                                    }
+
+                                                                                                                    async function signIn(){
+                                                                                                                        const email=document.getElementById('email').value;
+                                                                                                                            const password=document.getElementById('password').value;
+                                                                                                                                const{data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+                                                                                                                                    if(error)showError(error.message);
+                                                                                                                                        else{currentUser=data.session.user;showApp();}
+                                                                                                                                        }
+
+                                                                                                                                        async function signOut(){
+                                                                                                                                            await supabaseClient.auth.signOut();
+                                                                                                                                                showAuth();
+                                                                                                                                                }
+
+                                                                                                                                                // Функция подписки
+                                                                                                                                                async function followUser(){
+                                                                                                                                                    const usernameToFollow = document.getElementById('follow-username').value.trim().replace('@','');
+                                                                                                                                                        if(!usernameToFollow) return;
+                                                                                                                                                            if(usernameToFollow === myUsername) { showFollowError('Нельзя подписаться на себя'); return; }
+
+                                                                                                                                                                // 1. Ищем пользователя по нику
+                                                                                                                                                                    const { data: userToFollow, error: findError } = await supabaseClient
+                                                                                                                                                                            .from('profiles')
+                                                                                                                                                                                    .select('id')
+                                                                                                                                                                                            .eq('username', usernameToFollow)
+                                                                                                                                                                                                    .single();
+
+                                                                                                                                                                                                        if(findError || !userToFollow) {
+                                                                                                                                                                                                                showFollowError('Пользователь не найден');
+                                                                                                                                                                                                                        return;
+                                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                                                // 2. Подписываемся
+                                                                                                                                                                                                                                    const { error: followError } = await supabaseClient.from('follows').insert({
+                                                                                                                                                                                                                                            follower_id: currentUser.id,
+                                                                                                                                                                                                                                                    following_id: userToFollow.id
+                                                                                                                                                                                                                                                        });
+
+                                                                                                                                                                                                                                                            if(followError) {
+                                                                                                                                                                                                                                                                    if(followError.code === '23505') showFollowError('Вы уже подписаны');
+                                                                                                                                                                                                                                                                            else showFollowError('Ошибка: ' + followError.message);
+                                                                                                                                                                                                                                                                                } else {
+                                                                                                                                                                                                                                                                                        document.getElementById('follow-username').value = '';
+                                                                                                                                                                                                                                                                                                showFollowError('Успешно подписались!');
+                                                                                                                                                                                                                                                                                                        await loadFeed(); // Обновляем ленту
+                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                                                                                                                            async function createPost(){
+                                                                                                                                                                                                                                                                                                                const content=document.getElementById('post-content').value;
+                                                                                                                                                                                                                                                                                                                    if(!content.trim())return;
+                                                                                                                                                                                                                                                                                                                        const btn=document.getElementById('publish-btn');
+                                                                                                                                                                                                                                                                                                                            btn.textContent='Публикуем...';
+                                                                                                                                                                                                                                                                                                                                btn.disabled=true;
+                                                                                                                                                                                                                                                                                                                                    const{error}=await supabaseClient.from('posts').insert({author_id:currentUser.id,content:content});
+                                                                                                                                                                                                                                                                                                                                        if(error){alert('Ошибка: '+error.message);}
+                                                                                                                                                                                                                                                                                                                                            else{document.getElementById('post-content').value='';await loadFeed();}
+                                                                                                                                                                                                                                                                                                                                                btn.textContent='Опубликовать';
+                                                                                                                                                                                                                                                                                                                                                    btn.disabled=false;
+                                                                                                                                                                                                                                                                                                                                                    }
+
+                                                                                                                                                                                                                                                                                                                                                    // Обновленная загрузка постов (только подписки)
+                                                                                                                                                                                                                                                                                                                                                    async function loadFeed(){
+                                                                                                                                                                                                                                                                                                                                                        const feedDiv=document.getElementById('feed');
+                                                                                                                                                                                                                                                                                                                                                            feedDiv.innerHTML='<p style="text-align:center;color:#999;">Загрузка...</p>';
+                                                                                                                                                                                                                                                                                                                                                                
+                                                                                                                                                                                                                                                                                                                                                                    // 1. Получаем список тех, на кого мы подписаны
+                                                                                                                                                                                                                                                                                                                                                                        const { data: follows } = await supabaseClient
+                                                                                                                                                                                                                                                                                                                                                                                .from('follows')
+                                                                                                                                                                                                                                                                                                                                                                                        .select('following_id')
+                                                                                                                                                                                                                                                                                                                                                                                                .eq('follower_id', currentUser.id);
+                                                                                                                                                                                                                                                                                                                                                                                                        
+                                                                                                                                                                                                                                                                                                                                                                                                            const followedIds = follows ? follows.map(f => f.following_id) : [];
+                                                                                                                                                                                                                                                                                                                                                                                                                
+                                                                                                                                                                                                                                                                                                                                                                                                                    // Добавляем свой ID, чтобы видеть свои посты
+                                                                                                                                                                                                                                                                                                                                                                                                                        followedIds.push(currentUser.id);
+
+                                                                                                                                                                                                                                                                                                                                                                                                                            // 2. Запрашиваем посты только этих людей
+                                                                                                                                                                                                                                                                                                                                                                                                                                const{data:posts,error}=await supabaseClient
+                                                                                                                                                                                                                                                                                                                                                                                                                                        .from('posts')
+                                                                                                                                                                                                                                                                                                                                                                                                                                                .select(`id,content,created_at,profiles (username)`)
+                                                                                                                                                                                                                                                                                                                                                                                                                                                        .in('author_id', followedIds) // Фильтр по ID
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                .order('created_at',{ascending:false});
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                    if(error){feedDiv.innerHTML=`<p class="error">Ошибка загрузки: ${error.message}</p>`;return;}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                        
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                            if(posts.length===0){
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    feedDiv.innerHTML='<p style="text-align:center;color:#999;margin-top:20px;">Здесь тихо. Напишите что-нибудь или подпишитесь на кого-нибудь.</p>';
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            return;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        feedDiv.innerHTML=posts.map(post=>{
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                const date=new Date(post.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        const username=post.profiles?.username||'Аноним';
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                const initial=username.charAt(0).toUpperCase();
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        return `<div class="card"><div class="post-header"><div class="avatar">${initial}</div><div class="username">@${username}</div><div class="post-date">${date}</div></div><div class="post-content">${post.content}</div></div>`;
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }).join('');
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </script>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </body>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            </html>
