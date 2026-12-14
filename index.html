@@ -1,24 +1,107 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Restgram</title><link rel="stylesheet" href="style.css"></head><body>
-<div id="screen-auth" class="card" style="margin-top:50px"><h2>Вход в Restgram</h2><input type="email" id="email" placeholder="Email"><input type="password" id="password" placeholder="Пароль"><button onclick="signUp()" style="width:100%;margin-bottom:5px">Зарегистрироваться</button><button onclick="signIn()" class="secondary" style="width:100%">Войти</button><div id="auth-error" class="err"></div></div>
-<div id="app" class="hidden">
-<div class="top-bar"><h1>Restgram</h1><button class="gear" onclick="goToSettings()">⚙</button></div>
-<div id="screen-feed"><div id="feed-container"></div></div>
-<div id="screen-search" class="hidden"><div class="card"><input id="search-input" placeholder="Введите имя или ник..." oninput="debouncedSearch()"></div><div id="search-results" class="card" style="padding:0"></div></div>
-<div id="screen-create" class="hidden"><div class="card"><h2>Новый пост</h2><textarea id="post-content" placeholder="Поделитесь тишиной..."></textarea><button onclick="createPost()" id="publish-btn" style="width:100%">Опубликовать</button></div></div>
-<div id="screen-communities" class="hidden"><div class="card"><div style="display:flex;gap:8px"><input id="comm-search" placeholder="Поиск сообществ..." oninput="searchCommunities()"><button onclick="showCreateCommunity()" style="white-space:nowrap">+</button></div></div><div id="comm-list" class="card" style="padding:0"></div></div>
-<div id="screen-create-comm" class="hidden"><button onclick="goToCommunities()" class="secondary back">← Назад</button><div class="card"><h2>Создать сообщество</h2><input id="cc-name" placeholder="Название"><input id="cc-slug" placeholder="slug (a-z, 0-9, _)"><textarea id="cc-desc" placeholder="Описание"></textarea><input id="cc-avatar" placeholder="Ссылка на аватар (необязательно)"><button onclick="createCommunity()" style="width:100%">Создать</button><div id="cc-error" class="err"></div></div></div>
-<div id="screen-community" class="hidden"><button onclick="goToCommunities()" class="secondary back">← Назад</button><div id="community-view"></div></div>
-<div id="screen-notifications" class="hidden"><div id="notif-list"></div></div>
-<div id="screen-profile" class="hidden"><button onclick="goToFeed()" class="secondary back">← Назад</button><div class="card" style="padding:0;overflow:hidden"><div class="profile-header"><img id="prof-banner" class="banner" src="" style="display:none"><div id="prof-banner-placeholder" class="banner"></div><div class="profile-info"><div id="prof-avatar" class="profile-avatar"></div><div id="prof-name" class="profile-name"></div><div id="prof-username" class="profile-username"></div><div id="prof-status" class="status"></div><div class="stats"><div class="stat-box"><strong id="prof-followers">0</strong>подписчиков</div><div class="stat-box"><strong id="prof-following">0</strong>подписок</div><div class="stat-box"><strong id="prof-posts">0</strong>постов</div></div><button id="prof-follow-btn" onclick="toggleFollow()" style="width:80%;margin-bottom:10px"></button><button id="prof-edit-btn" onclick="showEditProfile()" class="secondary" style="width:80%;margin-bottom:15px">Редактировать</button></div></div></div><div style="display:flex;gap:8px;margin-bottom:15px"><button onclick="switchProfileTab('posts')" id="tab-posts" style="flex:1">Посты</button><button onclick="switchProfileTab('reposts')" id="tab-reposts" class="secondary" style="flex:1">Репосты</button></div><div id="profile-posts"></div></div>
-<div id="screen-edit" class="hidden"><button onclick="showProfile(currentUser.id)" class="secondary back">← Отмена</button><div class="card"><h2>Редактировать профиль</h2><label>Имя</label><input id="edit-name"><label>Юзернейм (a-z, 0-9, _)</label><input id="edit-username"><label>Аватар (URL)</label><input id="edit-avatar"><label>Баннер (URL)</label><input id="edit-banner"><button onclick="saveProfile()" style="width:100%;margin-top:10px">Сохранить</button><div id="edit-error" class="err"></div></div></div>
-<div id="screen-settings" class="hidden"><button onclick="goToFeed()" class="secondary back">← Назад</button><div class="card" style="padding:0"><div class="settings-list"><div class="settings-item" onclick="goToAccount()"><span>👤 Аккаунт</span><span>›</span></div><div class="settings-item" onclick="goToAppearance()"><span>🎨 Внешний вид</span><span>›</span></div><div class="settings-item" onclick="goToRules()"><span>📜 Правила площадки</span><span>›</span></div><div class="settings-item" onclick="goToSessions()"><span>🔐 Сессии</span><span>›</span></div><div class="settings-item" onclick="goToAbout()"><span>ℹ️ О сайте</span><span>›</span></div></div></div><button onclick="signOut()" class="danger" style="width:100%">Выйти</button></div>
-<div id="screen-account" class="hidden"><button onclick="goToSettings()" class="secondary back">← Назад</button><div class="card"><h2>Аккаунт</h2><label>Никнейм</label><input id="acc-name"><label>Юзернейм</label><input id="acc-username"><label>Баннер (URL)</label><input id="acc-banner"><label>Аватар (URL)</label><input id="acc-avatar"><button onclick="saveAccount()" style="width:100%;margin-top:10px">Сохранить</button><div id="acc-error" class="err"></div></div></div>
-<div id="screen-appearance" class="hidden"><button onclick="goToSettings()" class="secondary back">← Назад</button><div class="card"><h2>Внешний вид</h2><div class="theme-toggle"><span>🌙 Тёмная тема</span><div id="theme-switch" class="switch" onclick="toggleTheme()"></div></div></div></div>
-<div id="screen-rules" class="hidden"><button onclick="goToSettings()" class="secondary back">← Назад</button><div class="card"><h2>Правила площадки</h2><ol><li>Уважайте других — без оскорблений и травли.</li><li>Запрещён спам, реклама, накрутка.</li><li>Не публикуйте незаконный контент.</li><li>Не выдавайте себя за других.</li><li>Не публикуйте чужие личные данные.</li><li>Модерация вправе удалять нарушения.</li><li>Повторные нарушения — блокировка.</li></ol></div></div>
-<div id="screen-sessions" class="hidden"><button onclick="goToSettings()" class="secondary back">← Назад</button><div class="card"><div id="sessions-list" style="padding:15px"></div></div></div>
-<div id="screen-about" class="hidden"><button onclick="goToSettings()" class="secondary back">← Назад</button><div class="card"><h2>О сайте</h2><p>Restgram — тихая соцсеть. Скоро здесь будет больше.</p><p class="muted-sm">Версия 0.3</p></div></div>
-<div class="nav-bar"><button id="nav-feed" onclick="goToFeed()" class="active"><span class="icon">🏠</span>Лента</button><button id="nav-search" onclick="goToSearch()"><span class="icon">🔍</span>Поиск</button><button onclick="goToCreate()" class="create"><span class="icon">+</span></button><button id="nav-communities" onclick="goToCommunities()"><span class="icon">👥</span>Сообщ.</button><button id="nav-notifications" onclick="goToNotifications()"><span class="icon">🔔</span>Уведом.</button></div>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restgram</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--text:#4a4a4a;--accent:#8ba888;--muted:#999;--border:#e0e0e0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;max-width:500px;margin:0 auto;padding:10px;padding-bottom:70px}
+.card{background:var(--card);border-radius:16px;padding:20px;margin-bottom:15px;box-shadow:0 4px 15px rgba(0,0,0,.05)}
+.hidden{display:none!important}
+input,textarea{width:100%;padding:12px;margin:8px 0;border-radius:8px;border:1px solid var(--border);font-size:15px;box-sizing:border-box}
+textarea{height:80px;resize:none}
+button{background:var(--accent);color:#fff;border:none;padding:10px 15px;border-radius:8px;cursor:pointer;font-size:15px}
+button.secondary{background:var(--border);color:var(--text)}
+.avatar{width:35px;height:35px;border-radius:50%;background:#d1d8cf;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#5a6b58;font-size:14px}
+.post-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer}
+.post-content{line-height:1.5;margin-bottom:10px;white-space:pre-wrap}
+.post-actions{display:flex;gap:15px;border-top:1px solid #f0f0f0;padding-top:10px}
+.action-btn{background:none;color:var(--muted);padding:5px;font-size:14px}
+.action-btn.liked{color:#c96b6b}
+.nav-bar{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:12px;border-top:1px solid #e0e0e0;max-width:500px;margin:0 auto}
+.nav-bar button{background:none;color:var(--muted);font-size:14px}
+.nav-bar button.active{color:var(--accent);font-weight:bold}
+</style>
+</head>
+<body>
+
+<div id="screen-auth" class="card" style="margin-top:50px">
+<h2>Вход в Restgram</h2>
+<input type="email" id="email" placeholder="Email">
+<input type="password" id="password" placeholder="Пароль">
+<button onclick="signUp()" style="width:100%;margin-bottom:5px">Зарегистрироваться</button>
+<button onclick="signIn()" class="secondary" style="width:100%">Войти</button>
+<div id="auth-error" style="color:#c96b6b;font-size:14px;margin-top:10px"></div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script></body></html>
+
+<div id="app" class="hidden">
+<h1 style="font-size:24px;margin:10px 5px;color:var(--accent)">Restgram</h1>
+
+<div id="screen-feed">
+<div class="card">
+<textarea id="post-content" placeholder="Поделитесь тишиной..."></textarea>
+<button onclick="createPost()" style="width:100%">Опубликовать</button>
+</div>
+<div id="feed-container"></div>
+</div>
+
+<div id="screen-search" class="hidden">
+<div class="card"><input id="search-input" placeholder="Поиск..." oninput="searchUsers()"></div>
+<div id="search-results" class="card" style="padding:0"></div>
+</div>
+
+<div id="screen-profile" class="hidden">
+<button onclick="goToFeed()" class="secondary" style="margin-bottom:15px">← Назад</button>
+<div class="card" style="text-align:center">
+<div id="prof-avatar" class="avatar" style="width:80px;height:80px;font-size:32px;margin:0 auto"></div>
+<div id="prof-name" style="font-weight:bold;font-size:20px;margin:5px 0"></div>
+<div id="prof-username" style="color:var(--muted);font-size:14px"></div>
+<div style="display:flex;justify-content:center;gap:20px;margin:15px 0">
+<div><strong id="prof-followers">0</strong><br><small>подписчиков</small></div>
+<div><strong id="prof-following">0</strong><br><small>подписок</small></div>
+</div>
+</div>
+<div id="profile-posts"></div>
+</div>
+
+<div class="nav-bar">
+<button id="nav-feed" onclick="goToFeed()" class="active">Лента</button>
+<button id="nav-search" onclick="goToSearch()">Поиск</button>
+<button onclick="showProfile(currentUser.id)">Профиль</button>
+<button onclick="signOut()">Выйти</button>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://edqbpzijfzyfpafbqwog.supabase.co';
+const SUPABASE_KEY='sb_publishable_cXi_GxNKUOTiWyuIHgSUag_abr9Ycq0';
+const client=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,currentProfileId=null;
+const $=id=>document.getElementById(id);
+
+client.auth.getSession().then(({data:{session}})=>{if(session){currentUser=session.user;initApp()}});
+
+async function initApp(){$('screen-auth').classList.add('hidden');$('app').classList.remove('hidden');goToFeed()}
+async function signUp(){const email=$('email').value.trim(),password=$('password').value;const{data,error}=await client.auth.signUp({email,password});if(error)return $('auth-error').textContent=error.message;if(data.session){currentUser=data.session.user;initApp()}else{$('auth-error').style.color='var(--accent)';$('auth-error').textContent='Проверьте почту'}}
+async function signIn(){const email=$('email').value.trim(),password=$('password').value;const{data,error}=await client.auth.signInWithPassword({email,password});if(error)return $('auth-error').textContent=error.message;currentUser=data.session.user;initApp()}
+async function signOut(){await client.auth.signOut();location.reload()}
+
+const SCREENS=['feed','search','profile'];
+function show(id){SCREENS.forEach(s=>$('screen-'+s)?.classList.add('hidden'));document.querySelectorAll('.nav-bar button').forEach(b=>b.classList.remove('active'));$('screen-'+id)?.classList.remove('hidden')}
+function goToFeed(){show('feed');$('nav-feed').classList.add('active');loadFeed()}
+function goToSearch(){show('search');$('nav-search').classList.add('active')}
+
+async function createPost(){const content=$('post-content').value.trim();if(!content)return;const{error}=await client.from('posts').insert({author_id:currentUser.id,content});if(error)return alert(error.message);$('post-content').value='';loadFeed()}
+
+async function loadFeed(){const div=$('feed-container');div.innerHTML='<p style="text-align:center;color:#999">Загрузка...</p>';const{data:posts,error}=await client.from('posts').select('*,profiles(username,full_name,avatar_url),likes(user_id)').order('created_at',{ascending:false}).limit(50);if(error)return div.innerHTML='<p>Ошибка: '+error.message+'</p>';if(!posts.length)return div.innerHTML='<p style="text-align:center;color:#999">Тишина...</p>';div.innerHTML=posts.map(p=>{const name=p.profiles?.full_name||p.profiles?.username||'Аноним';const uname=p.profiles?.username||'anon';const likes=p.likes||[];const isLiked=likes.some(l=>l.user_id===currentUser.id);return`<div class="card"><div class="post-header" onclick="showProfile('${p.author_id}')"><div class="avatar">${name[0].toUpperCase()}</div><div><div style="font-weight:600">${name}</div><div style="color:#999;font-size:12px">@${uname}</div></div></div><div class="post-content">${p.content}</div><div class="post-actions"><button class="action-btn ${isLiked?'liked':''}" onclick="toggleLike(${p.id},${isLiked})">♥ ${likes.length||''}</button></div></div>`}).join('')}
+
+async function toggleLike(postId,isLiked){if(isLiked)await client.from('likes').delete().match({user_id:currentUser.id,post_id:postId});else await client.from('likes').insert({user_id:currentUser.id,post_id:postId});loadFeed()}
+
+async function searchUsers(){const q=$('search-input').value.trim();const c=$('search-results');if(!q)return c.innerHTML='';const{data:users}=await client.from('profiles').select('id,username,full_name,avatar_url').or(`username.ilike.%${q}%,full_name.ilike.%${q}%`).limit(20);if(!users?.length)return c.innerHTML='<p style="padding:15px;color:#999">Никого</p>';c.innerHTML=users.map(u=>{const name=u.full_name||u.username;return`<div style="display:flex;gap:10px;padding:10px;border-bottom:1px solid #f0f0f0;cursor:pointer" onclick="showProfile('${u.id}')"><div class="avatar">${name[0].toUpperCase()}</div><div><div style="font-weight:600">${name}</div><div style="color:#999;font-size:13px">@${u.username}</div></div></div>`}).join('')}
+
+async function showProfile(userId){show('profile');currentProfileId=userId;const{data:prof}=await client.from('profile_stats').select('*').eq('id',userId).single();if(!prof)return;const name=prof.full_name||prof.username;$('prof-name').textContent=name;$('prof-username').textContent='@'+prof.username;$('prof-followers').textContent=prof.followers_count;$('prof-following').textContent=prof.following_count;$('prof-avatar').textContent=name[0].toUpperCase();const{data:posts}=await client.from('posts').select('*,profiles(username,full_name,avatar_url),likes(user_id)').eq('author_id',userId).order('created_at',{ascending:false});$('profile-posts').innerHTML=posts.length?posts.map(p=>{const name=p.profiles?.full_name||p.profiles?.username||'Аноним';const likes=p.likes||[];const isLiked=likes.some(l=>l.user_id===currentUser.id);return`<div class="card"><div class="post-content">${p.content}</div><div class="post-actions"><button class="action-btn ${isLiked?'liked':''}" onclick="toggleLike(${p.id},${isLiked})">♥ ${likes.length||''}</button></div></div>`}).join(''):'<p style="text-align:center;color:#999">Нет постов</p>'}
+</script>
+</body>
+</html>
