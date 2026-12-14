@@ -20,6 +20,7 @@ button:hover{background-color:#7a9677}
 .error{color:#c96b6b;font-size:14px;margin-top:10px}
 #auth-section{margin-top:50px}
 input{padding:12px;margin:8px 0;width:100%;border-radius:8px;border:1px solid #e0e0e0;box-sizing:border-box;font-size:16px}
+.top-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 15px;margin-bottom:15px}
 </style>
 </head>
 <body>
@@ -32,13 +33,13 @@ input{padding:12px;margin:8px 0;width:100%;border-radius:8px;border:1px solid #e
 <div id="auth-error" class="error"></div>
 </div>
 <div id="app-section" class="hidden">
-<div class="card" style="padding:15px;display:flex;justify-content:space-between;align-items:center;">
-<span>Restgram</span>
-<button onclick="signOut()" style="background-color:transparent;color:#999;padding:0;">Выйти</button>
+<div class="card top-bar">
+<span style="font-weight:600;">Restgram</span>
+<button onclick="signOut()" style="background-color:transparent;color:#999;padding:0;font-size:14px;">Выйти</button>
 </div>
 <div class="card">
 <textarea id="post-content" placeholder="Поделитесь тишиной..."></textarea>
-<button onclick="createPost()" id="publish-btn">Опубликовать</button>
+<button onclick="createPost()" id="publish-btn" style="width:100%;">Опубликовать</button>
 </div>
 <div id="feed"></div>
 </div>
@@ -57,7 +58,13 @@ async function signUp(){const email=document.getElementById('email').value;const
 async function signIn(){const email=document.getElementById('email').value;const password=document.getElementById('password').value;const{data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)showError(error.message);else{currentUser=data.session.user;showApp();}}
 async function signOut(){await supabaseClient.auth.signOut();showAuth();}
 async function createPost(){const content=document.getElementById('post-content').value;if(!content.trim())return;const btn=document.getElementById('publish-btn');btn.textContent='Публикуем...';btn.disabled=true;const{error}=await supabaseClient.from('posts').insert({author_id:currentUser.id,content:content});if(error){alert('Ошибка: '+error.message);}else{document.getElementById('post-content').value='';await loadFeed();}btn.textContent='Опубликовать';btn.disabled=false;}
-async function loadFeed(){const feedDiv=document.getElementById('feed');feedDiv.innerHTML='<p style="text-align:center;color:#999;">Загрузка...</p>';const{data:posts,error}=await supabaseClient.from('posts').select(`id,content,created_at,profiles (username)`).order('created_at',{ascending:false});if(error){feedDiv.innerHTML=`<p class="error">Ошибка загрузки: ${error.message}</p>`;return;}if(posts.length===0){feedDiv.innerHTML='<p style="text-align:center;color:#999;margin-top:20px;">Пока тихо. Никто ничего не написал.</p>';return;}feedDiv.innerHTML=posts.map(post=>{const date=new Date(post.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});const username=post.profiles?.username||'Аноним';const initial=username.charAt(0).toUpperCase();return `<div class="card"><div class="post-header"><div class="avatar">${initial}</div><div class="username">@${username}</div><div class="post-date">${date}</div></div><div class="post-content">${post.content}</div></div>`;}).join('');}
+async function loadFeed(){
+const feedDiv=document.getElementById('feed');feedDiv.innerHTML='<p style="text-align:center;color:#999;">Загрузка...</p>';
+const{data:posts,error}=await supabaseClient.from('posts').select(`id,content,created_at,profiles (username)`).order('created_at',{ascending:false});
+if(error){feedDiv.innerHTML=`<p class="error">Ошибка загрузки: ${error.message}</p>`;return;}
+if(posts.length===0){feedDiv.innerHTML='<p style="text-align:center;color:#999;margin-top:20px;">Пока тихо. Никто ничего не написал.</p>';return;}
+feedDiv.innerHTML=posts.map(post=>{const date=new Date(post.created_at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});const username=post.profiles?.username||'Аноним';const initial=username.charAt(0).toUpperCase();return `<div class="card"><div class="post-header"><div class="avatar">${initial}</div><div class="username">@${username}</div><div class="post-date">${date}</div></div><div class="post-content">${post.content}</div></div>`;}).join('');
+}
 </script>
 </body>
 </html>
